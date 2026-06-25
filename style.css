@@ -1,0 +1,127 @@
+/* Custom Fine-Grained Styles & Animations for work2 */
+
+/* Slow spin animation for helm logo */
+.animate-spin-slow {
+    animation: spinSlow 12s linear infinite;
+}
+
+@keyframes spinSlow {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Eye visibility toggle styling and custom inputs */
+input[type="password"] {
+    letter-spacing: 0.12em;
+}
+
+input[type="text"] {
+    letter-spacing: normal;
+}
+
+/* Custom button click active animation */
+#btn-save-keys {
+    transition: all 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+#btn-save-keys:active {
+    transform: scale(0.96) translateY(2px);
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+}
+
+/* Beautiful custom toast layout and slide animation */
+.toast-notice {
+    padding: 16px 20px;
+    border-radius: 16px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.5;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.3), 0 10px 10px -5px rgba(0, 0, 0, 0.2);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    pointer-events: auto;
+    border: 1px solid;
+    animation: toastSlideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards,
+               toastFadeOut 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) 2.7s forwards;
+}
+
+.toast-success {
+    background-color: #064e3b;
+    border-color: #059669;
+    color: #a7f3d0;
+}
+
+.toast-error {
+    background-color: #7f1d1d;
+    border-color: #dc2626;
+    color: #fca5a5;
+}
+
+.toast-warning {
+    background-color: #78350f;
+    border-color: #d97706;
+    color: #fde68a;
+}
+
+@keyframes toastSlideIn {
+    0% {
+        transform: translateX(120%) scale(0.9);
+        opacity: 0;
+    }
+    100% {
+        transform: translateX(0) scale(1);
+        opacity: 1;
+    }
+}
+
+@keyframes toastFadeOut {
+    0% {
+        transform: translateX(0) scale(1);
+        opacity: 1;
+    }
+    100% {
+        transform: translateX(50px) scale(0.9);
+        opacity: 0;
+    }
+}
+
+/* Glow layout */
+.glow-bg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(140px);
+    opacity: 0.15;
+    mix-blend-mode: screen;
+}
+
+.blob-1 {
+    width: 500px;
+    height: 500px;
+    background-color: #0ea5e9;
+    top: -10%;
+    left: 10%;
+}
+
+.blob-2 {
+    width: 600px;
+    height: 600px;
+    background-color: #d97706;
+    bottom: -10%;
+    right: 10%;
+}

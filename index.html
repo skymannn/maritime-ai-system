@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>台南海事 AI 航海法規智慧系統</title>
+    <meta name="description" content="台南海事 AI 航海法規智慧系統 - 專業級航海避碰規則與海事法規學習平台">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@300;400;500;700;900&family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS 3.4.15 CDN -->
+    <script src="https://cdn.tailwindcss.com/3.4.15"></script>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        ocean: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                            950: '#082f49',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Outfit', 'Noto Sans TC', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- PDF.js removed: law.txt is loaded via fetch, no PDF parsing needed -->
+    <!-- Custom Stylesheet for fine-grained animations -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans selection:bg-ocean-600 selection:text-white">
+    
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-3 max-w-sm w-full pointer-events-none"></div>
+
+    <!-- Navigation Header -->
+    <header class="bg-ocean-950 border-b border-ocean-900 px-6 py-4 sticky top-0 z-40 shadow-lg backdrop-blur-md bg-opacity-95">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
+            <!-- Left Side Logo & Title -->
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-amber-400 to-amber-600 p-2.5 rounded-xl shadow-md shadow-amber-500/10 flex items-center justify-center animate-spin-slow">
+                    <!-- Ship Helm SVG -->
+                    <svg class="w-6 h-6 text-ocean-950" viewBox="0 0 512 512" fill="currentColor">
+                        <path d="M256 0c-17.7 0-32 14.3-32 32v32.4c-22.1 3-43 10.9-61.9 22.8L139 64.3c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3l22.9 22.9C104.7 151.3 96.8 172.2 93.8 194.3H61.4C56.6 172 43.1 152.9 25 143.9c-15.8-7.9-35-1.5-42.9 14.3s-1.5 35 14.3 42.9c7.9 3.9 13.5 11.2 15.6 20H12c-6.6 0-12 5.4-12 12s5.4 12 12 12h20c2.1 8.8 7.7 16.1 15.6 20 15.8 7.9 35 1.5 42.9-14.3 7.9-15.8 1.5-35-14.3-42.9-18.1-9-31.6-28.1-36.4-50.4h32.4c3 22.1 10.9 43 22.8 61.9L101 270.2c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0l22.9-22.9c18.9 11.9 39.8 19.8 61.9 22.8V348c-22.3 4.8-41.4 18.3-50.4 36.4c-7.9 15.8-1.5 35 14.3 42.9s35 1.5 42.9-14.3c3.9-7.9 11.2-13.5 20-15.6v32.4c0 17.7 14.3 32 32 32s32-14.3 32-32v-32.4c8.8-2.1 16.1-7.7 20-15.6c7.9-15.8 1.5-35-14.3-42.9s-35-1.5-42.9 14.3c-9 18.1-28.1 31.6-50.4 36.4v-32.4c22.1-3 43-10.9 61.9-22.8l22.9 22.9c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3l-22.9-22.9c11.9-18.9 19.8-39.8 22.8-61.9H428c4.8 22.3 18.3 41.4 36.4 50.4c15.8 7.9 35 1.5 42.9-14.3s1.5-35-14.3-42.9c-7.9-3.9-13.5-11.2-15.6-20h20c6.6 0 12-5.4 12-12s-5.4-12-12-12h-20c-2.1-8.8-7.7-16.1-15.6-20c-15.8-7.9-35-1.5-42.9 14.3-7.9 15.8-1.5 35 14.3 42.9c18.1 9 31.6 28.1 36.4 50.4H396c-3-22.1-10.9-43-22.8-61.9l22.9-22.9c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-22.9 22.9c-18.9-11.9-39.8-19.8-61.9-22.8V164c22.3-4.8 41.4-18.3 50.4-36.4c7.9-15.8 1.5-35-14.3-42.9s-35-1.5-42.9 14.3c-3.9 7.9-11.2 13.5-20 15.6V32c0-17.7-14.3-32-32-32zm0 128c61.9 0 112 50.1 112 112s-50.1 112-112 112-112-50.1-112-112 50.1-112 112-112zm0 48c-35.3 0-64 28.7-64 64s28.7 64 64 64 64-28.7 64-64-28.7-64-64-64z"/>
+                    </svg>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-xs text-ocean-400 font-bold tracking-widest uppercase">Tainan Marine High School</span>
+                    <h1 class="text-lg sm:text-xl font-black text-white tracking-wide">台南海事 AI 航海法規智慧系統</h1>
+                </div>
+            </div>
+
+            <!-- Right Side Instructor Badge -->
+            <div class="flex items-center gap-3">
+                <div class="h-6 w-px bg-ocean-800 hidden sm:block"></div>
+                <div class="flex items-center gap-2 bg-ocean-900/60 border border-ocean-800/80 px-3.5 py-1.5 rounded-full shadow-inner">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span class="text-xs text-ocean-200">講師：</span>
+                    <span class="text-sm font-bold text-white">李啟龍 老師</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-7xl mx-auto w-full p-4 sm:p-6 lg:p-8 flex flex-col lg:flex-row gap-6">
+        
+        <!-- Left Sidebar: API Key Configuration -->
+        <aside class="w-full lg:w-96 flex-shrink-0 flex flex-col gap-6">
+            
+            <!-- Configuration Card -->
+            <div class="bg-slate-800/90 border border-slate-700/60 rounded-2xl p-6 shadow-xl backdrop-blur-md relative overflow-hidden transition-all duration-300 hover:border-ocean-800/50">
+                <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-ocean-500/5 rounded-full blur-2xl"></div>
+                
+                <h2 class="text-lg font-bold text-white flex items-center gap-2.5 mb-5 border-b border-slate-700 pb-3">
+                    <span class="flex items-center justify-center bg-ocean-600 text-white text-xs w-5 h-5 rounded-full font-black">1</span>
+                    配置您的雙 AI 大腦
+                </h2>
+
+                <!-- Form Controls -->
+                <div class="flex flex-col gap-5">
+                    
+                    <!-- Groq Key -->
+                    <div class="flex flex-col gap-1.5">
+                        <label for="groq-key" class="text-xs font-bold text-slate-300 uppercase tracking-wider flex justify-between">
+                            主要大腦 (Groq Key) <span class="text-ocean-400 font-normal normal-case">*必填</span>
+                        </label>
+                        <div class="relative">
+                            <input type="password" id="groq-key" name="groq-key" placeholder="gsk_..." 
+                                class="w-full bg-slate-900/95 border border-slate-700 focus:border-ocean-500 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 outline-none transition-all duration-300 pr-10">
+                            <button type="button" class="btn-toggle-eye absolute right-3 top-3.5 text-slate-500 hover:text-ocean-400 transition-colors" data-target="groq-key">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Gemini Key -->
+                    <div class="flex flex-col gap-1.5">
+                        <label for="gemini-key" class="text-xs font-bold text-slate-300 uppercase tracking-wider flex justify-between">
+                            備用大腦 (Gemini Key) <span class="text-slate-500 font-normal normal-case">選填</span>
+                        </label>
+                        <div class="relative">
+                            <input type="password" id="gemini-key" name="gemini-key" placeholder="AIzaSy..." 
+                                class="w-full bg-slate-900/95 border border-slate-700 focus:border-ocean-500 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 outline-none transition-all duration-300 pr-10">
+                            <button type="button" class="btn-toggle-eye absolute right-3 top-3.5 text-slate-500 hover:text-ocean-400 transition-colors" data-target="gemini-key">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Save Button -->
+                    <button id="btn-save-keys" 
+                        class="w-full bg-gradient-to-r from-ocean-600 to-ocean-700 hover:from-ocean-500 hover:to-ocean-600 active:scale-[0.97] text-white font-bold py-3 px-4 rounded-xl shadow-lg shadow-ocean-950/40 outline-none border-b-2 border-ocean-800 transition-all duration-200 flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                        確認啟用金鑰
+                    </button>
+                    
+                    <!-- System Status Area -->
+                    <div class="mt-2 border-t border-slate-700/60 pt-4 flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-400 tracking-wider">大腦連線狀態</span>
+                        
+                        <!-- Status Badge -->
+                        <div id="status-badge" class="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-black tracking-wider transition-all duration-300">
+                            <!-- Indicator pulsing dot -->
+                            <span class="relative flex h-2 w-2">
+                                <span id="status-pulse" class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"></span>
+                                <span id="status-dot" class="relative inline-flex rounded-full h-2 w-2"></span>
+                            </span>
+                            <span id="status-text">Checking...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Knowledge Base Card -->
+            <div class="bg-slate-800/90 border border-slate-700/60 rounded-2xl p-6 shadow-xl backdrop-blur-md relative overflow-hidden transition-all duration-300 hover:border-ocean-800/50">
+                <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-ocean-500/5 rounded-full blur-2xl"></div>
+                
+                <h2 class="text-lg font-bold text-white flex items-center gap-2.5 mb-4 border-b border-slate-700 pb-3">
+                    <span class="text-lg">⚓</span>
+                    2. 航海法規知識庫
+                </h2>
+
+                <div class="flex flex-col gap-4">
+                    <div class="flex flex-col gap-1.5">
+                        <label for="law-context" class="text-xs font-bold text-slate-300 uppercase tracking-wider flex justify-between">
+                            知識庫參考內文 <span id="law-status-badge" style="color:#38bdf8;font-weight:400;">載入中...</span>
+                        </label>
+                        <textarea id="law-context" name="law-context" placeholder="載入海事法規中..." 
+                            class="w-full h-64 bg-slate-900/95 border border-slate-700 focus:border-ocean-500 rounded-xl p-3.5 text-xs text-slate-300 placeholder-slate-600 outline-none transition-all duration-300 resize-none leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Fast Template Buttons -->
+                    <div class="flex gap-2">
+                        <button type="button" id="btn-template-colreg" 
+                            class="flex-grow bg-slate-700/60 hover:bg-slate-700 border border-slate-650 text-slate-200 text-xs py-2.5 px-2 rounded-lg font-bold transition-all duration-200 active:scale-[0.96] hover:border-ocean-500/50 flex items-center justify-center gap-1 shadow-sm">
+                            ⚓ 避碰規則範本
+                        </button>
+                        <button type="button" id="btn-template-safety" 
+                            class="flex-grow bg-slate-700/60 hover:bg-slate-700 border border-slate-650 text-slate-200 text-xs py-2.5 px-2 rounded-lg font-bold transition-all duration-200 active:scale-[0.96] hover:border-ocean-500/50 flex items-center justify-center gap-1 shadow-sm">
+                            📜 執業安全範本
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Quick System Info -->
+            <div class="bg-ocean-950/40 border border-ocean-900/80 rounded-2xl p-5 text-xs text-ocean-300 flex flex-col gap-3">
+                <div class="flex items-center gap-2 font-bold text-ocean-200">
+                    <span>💡</span> 系統使用提示
+                </div>
+                <p class="leading-relaxed">本系統金鑰安全儲存於您的本機網頁快取（sessionStorage），關閉瀏覽器分頁即會自動清除以確保個人隱私。本系統不會將金鑰上傳至第三方非 API 伺服器。</p>
+            </div>
+        </aside>
+
+        <!-- Right Side: Main Interactive Panel -->
+        <section class="flex-grow flex flex-col gap-6">
+            
+            <!-- Welcome Header (Neat & compact) -->
+            <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-xl backdrop-blur-md relative overflow-hidden transition-all duration-300 hover:border-ocean-800/40">
+                <div class="absolute right-0 top-0 w-48 h-48 bg-ocean-500/5 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">⚓</span>
+                    <div class="flex flex-col">
+                        <span class="text-xs text-amber-400 font-bold uppercase tracking-wider">航海法規智慧核心</span>
+                        <h2 class="text-lg font-black text-white">AI 航海法規智慧輔助系統</h2>
+                    </div>
+                </div>
+                <p class="text-xs text-slate-300 leading-relaxed mt-2">
+                    結合先進 LLM 與本機知識庫，為您提供《避碰規則》等法規的智慧解答與案例模擬。請在回答時選取大腦與語氣。
+                </p>
+            </div>
+
+            <!-- ── Tabbed Console Card ── -->
+            <div class="bg-slate-800/80 border border-slate-700/60 rounded-2xl shadow-xl backdrop-blur-md flex-grow flex flex-col overflow-hidden hover:border-ocean-800/40 transition-all duration-300">
+
+                <!-- Tab Navigation Bar -->
+                <div class="flex border-b border-slate-700/60 bg-slate-900/70 flex-shrink-0">
+                    <button id="tab-btn-chat"
+                        class="flex-1 flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold transition-all duration-200 border-b-2"
+                        style="color:#38bdf8;border-bottom-color:#0ea5e9;">
+                        💬 智慧法規問答
+                    </button>
+                    <button id="tab-btn-ledger"
+                        class="flex-1 flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold transition-all duration-200 border-b-2 hover:text-slate-300"
+                        style="color:#64748b;border-bottom-color:transparent;">
+                        💰 智慧收支簿
+                    </button>
+                    <button id="tab-btn-quiz"
+                        class="flex-1 flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold transition-all duration-200 border-b-2 hover:text-slate-300"
+                        style="color:#64748b;border-bottom-color:transparent;">
+                        📝 隨堂測驗挑戰
+                    </button>
+                    <button id="tab-btn-admin"
+                        class="flex-1 flex items-center justify-center gap-1.5 px-4 py-3 text-xs font-bold transition-all duration-200 border-b-2 hover:text-slate-300"
+                        style="color:#64748b;border-bottom-color:transparent;">
+                        📊 班級行政助手
+                    </button>
+                </div>
+
+                <!-- ── Tab Panel 1: Chat ── -->
+                <div id="tab-panel-chat" style="display:flex;flex-direction:column;flex:1;overflow:hidden;">
+
+                    <!-- Chat Config Header -->
+                    <div class="bg-slate-900/60 border-b border-slate-700/60 p-4 flex flex-col md:flex-row items-center justify-between gap-3 flex-shrink-0">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg">💬</span>
+                            <h3 class="text-sm font-bold text-white tracking-wider">智慧法規問答主機</h3>
+                        </div>
+                        <!-- Selectors -->
+                        <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                            <!-- Brain Model Select -->
+                            <div class="flex items-center gap-1.5 flex-grow sm:flex-grow-0">
+                                <label for="select-model" class="text-xs text-slate-400 font-bold flex-shrink-0">選擇大腦：</label>
+                                <select id="select-model"
+                                    class="bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-2.5 py-1.5 outline-none focus:border-ocean-500 font-bold cursor-pointer transition-colors">
+                                    <option value="groq-llama">Groq Llama 3 (Llama-3.1-8b)</option>
+                                    <option value="gemini-flash">Gemini 1.5 Flash</option>
+                                </select>
+                            </div>
+                            <!-- Tone Select -->
+                            <div class="flex items-center gap-1.5 flex-grow sm:flex-grow-0">
+                                <label for="select-tone" class="text-xs text-slate-400 font-bold flex-shrink-0">回話語氣：</label>
+                                <select id="select-tone"
+                                    class="bg-slate-800 border border-slate-700 text-slate-100 text-xs rounded-lg px-2.5 py-1.5 outline-none focus:border-ocean-500 font-bold cursor-pointer transition-colors">
+                                    <option value="captain" selected>親切且擅長白話比喻的資深老船長</option>
+                                    <option value="prosecutor">嚴格且一絲不苟的航海法規檢察官</option>
+                                    <option value="mentor">台南海事溫柔有耐心的航海科導師</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat History Log -->
+                    <div id="chat-history" class="flex-grow p-4 overflow-y-auto space-y-4 bg-slate-900/30" style="max-height:420px;min-height:300px;">
+                        <!-- Initial AI Welcome message -->
+                        <div class="flex gap-3 items-start">
+                            <div class="w-8 h-8 rounded-full bg-ocean-950 flex items-center justify-center border border-ocean-800 text-sm flex-shrink-0">🤖</div>
+                            <div class="bg-slate-800/80 border border-slate-700/60 p-3.5 rounded-2xl rounded-tl-none text-xs text-slate-100 leading-relaxed shadow-sm">
+                                <p class="font-bold mb-1" style="color:#38bdf8;">老船長系統助理</p>
+                                船員弟兄們好！我是您的 AI 航海法規助手。請先在左邊設定 API 大腦金鑰，並確認加載了參考法規。
+                                準備好後，在下方輸入您的問題，例如：<br>
+                                <span style="color:#fbbf24;font-style:italic;">「當兩動力船在正前方迎面相遇時應如何避讓？」</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Typing indicator -->
+                    <div id="typing-indicator" class="px-4 py-2 flex items-center gap-2 text-xs text-slate-500 bg-slate-900/10 border-t border-slate-800/50 hidden flex-shrink-0">
+                        <span class="relative flex h-2.5 w-2.5">
+                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-ocean-500 opacity-75"></span>
+                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-ocean-500"></span>
+                        </span>
+                        <span>AI 正在航線解析中，請稍候...</span>
+                    </div>
+
+                    <!-- Chat Input Section -->
+                    <div class="p-4 bg-slate-900/60 border-t border-slate-700/60 flex-shrink-0">
+                        <div class="flex gap-2.5">
+                            <input type="text" id="chat-input" placeholder="請輸入您想發問的航海法規問題..."
+                                class="flex-grow bg-slate-900 border border-slate-700 focus:border-ocean-500 rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 outline-none transition-all duration-300">
+                            <button type="button" id="btn-send-message"
+                                class="bg-gradient-to-r from-ocean-600 to-ocean-700 hover:from-ocean-500 hover:to-ocean-600 text-white font-bold px-5 rounded-xl shadow-md outline-none transition-all duration-200 active:scale-95 flex items-center justify-center gap-1.5 border-b-2 border-ocean-800">
+                                <span>發送</span>
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Tab Panel 2: Ledger ── -->
+                <div id="tab-panel-ledger" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+
+                    <!-- Ledger Input Area -->
+                    <div class="p-4 bg-slate-900/70 border-b border-slate-700/60 flex-shrink-0">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-base">💰</span>
+                            <h3 class="text-sm font-bold text-white tracking-wider">AI 智慧記帳</h3>
+                            <span id="ledger-balance-badge"
+                                class="ml-auto text-xs font-black px-3 py-1 rounded-full"
+                                style="background:#064e3b;color:#34d399;border:1px solid #059669;">
+                                餘額：$0
+                            </span>
+                        </div>
+                        <div class="flex gap-2.5">
+                            <input type="text" id="ledger-input"
+                                placeholder="請用平常說話的方式記帳，例如：今天收班費 3000 元 或 買粉筆花了 120 元"
+                                class="flex-grow bg-slate-900 border border-slate-700 focus:border-emerald-500 rounded-xl px-4 py-2.5 text-sm text-slate-100 placeholder-slate-600 outline-none transition-all duration-300">
+                            <button type="button" id="btn-ledger-add"
+                                class="flex-shrink-0 text-white font-bold px-4 py-2.5 rounded-xl shadow-md outline-none transition-all duration-200 active:scale-95 flex items-center justify-center gap-1.5 text-xs whitespace-nowrap border-b-2"
+                                style="background:linear-gradient(135deg,#065f46,#059669);border-bottom-color:#064e3b;">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 11h.01M12 11h.01M15 11h.01M4 19h16a2 2 0 002-2V7a2 2 0 00-2-2H4a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                                AI 記帳
+                            </button>
+                        </div>
+                        <!-- AI Processing Indicator -->
+                        <div id="ledger-ai-status" class="hidden items-center gap-2 text-xs mt-2" style="color:#34d399;">
+                            <span class="relative flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75" style="background:#34d399;"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2" style="background:#34d399;"></span>
+                            </span>
+                            AI 正在解析記帳內容中，請稍候...
+                        </div>
+                    </div>
+
+                    <!-- Ledger Table Area -->
+                    <div class="flex-grow overflow-y-auto p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold tracking-widest uppercase" style="color:#475569;">📋 記帳明細</span>
+                            <button id="btn-ledger-clear"
+                                class="text-xs transition-colors underline underline-offset-2"
+                                style="color:#f87171;">
+                                🗑 清除所有記帳紀錄
+                            </button>
+                        </div>
+                        <div id="ledger-table-wrapper">
+                            <!-- Rendered by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ── Tab Panel 3: Quiz ── -->
+                <div id="tab-panel-quiz" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+                    
+                    <!-- Quiz Control Area -->
+                    <div class="p-4 bg-slate-900/70 border-b border-slate-700/60 flex-shrink-0">
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="text-base">📝</span>
+                            <h3 class="text-sm font-bold text-white tracking-wider">隨堂測驗挑戰</h3>
+                        </div>
+                        <button type="button" id="btn-quiz-generate"
+                            class="w-full text-slate-950 font-black py-3 px-4 rounded-xl shadow-lg shadow-amber-500/10 active:scale-[0.98] outline-none transition-all duration-200 flex items-center justify-center gap-2 border-b-2 border-amber-600 hover:brightness-110 active:brightness-95"
+                            style="background:linear-gradient(135deg, #fbbf24, #f59e0b);">
+                            ⚡ 一鍵生成 3 題隨堂測驗
+                        </button>
+                        <!-- AI Generating Indicator -->
+                        <div id="quiz-ai-status" class="hidden items-center gap-2 text-xs mt-3 text-amber-400">
+                            <span class="relative flex h-2 w-2">
+                                <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-amber-400"></span>
+                                <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-400"></span>
+                            </span>
+                            出題教授正在審閱法規並設計題目中，請稍候...
+                        </div>
+                    </div>
+
+                    <!-- Quiz Content Area -->
+                    <div id="quiz-content-wrapper" class="flex-grow overflow-y-auto p-4 flex flex-col gap-4">
+                        <!-- Initial state or active questions or scoreboard -->
+                        <div id="quiz-placeholder" style="text-align:center;padding:52px 16px;">
+                            <div style="font-size:3rem;margin-bottom:12px;filter:grayscale(0.4);">✍️</div>
+                            <p style="font-weight:700;color:#64748b;margin-bottom:6px;font-size:0.875rem;">尚無測驗題目</p>
+                            <p style="font-size:0.75rem;color:#475569;line-height:1.6;">
+                                請確認左側「知識庫參考內文」有法規內容，<br>然後點擊上方按鈕，讓 AI 為您量身打造隨堂測驗！
+                            </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ── Tab Panel 4: Admin ── -->
+                <div id="tab-panel-admin" style="display:none;flex-direction:column;flex:1;overflow:hidden;">
+                    
+                    <!-- Admin Panel Content (Scrollable) -->
+                    <div class="flex-grow overflow-y-auto p-4 flex flex-col gap-6">
+                        
+                        <!-- Top Row: Table and Chart -->
+                        <div class="flex flex-col md:flex-row gap-4 items-stretch">
+                            
+                            <!-- Left Column: Student Grades Table -->
+                            <div class="flex-1 bg-slate-900/40 border border-slate-700/60 p-4 rounded-xl flex flex-col gap-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm">📋</span>
+                                    <h4 class="text-xs font-black text-white uppercase tracking-wider">避碰學生成績表 (全班成績)</h4>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table style="width:100%; border-collapse:collapse; font-size:0.75rem;">
+                                        <thead>
+                                            <tr style="border-bottom: 2px solid #334155; text-align: left; color: #94a3b8;">
+                                                <th style="padding: 8px 6px; font-weight: 700; width: 40px;">選擇</th>
+                                                <th style="padding: 8px 6px; font-weight: 700;">學生姓名</th>
+                                                <th style="padding: 8px 6px; font-weight: 700; text-align: right;">避碰成績</th>
+                                                <th style="padding: 8px 6px; font-weight: 700; text-align: center;">狀態</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr style="border-bottom: 1px solid #1e293b; background: #1e293b/30;">
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <input type="radio" name="student-select" value="林小航" data-score="90" data-status="及格" checked
+                                                        class="cursor-pointer accent-ocean-500 w-3.5 h-3.5">
+                                                </td>
+                                                <td style="padding: 8px 6px; color: #e2e8f0; font-weight: bold;">林小航</td>
+                                                <td style="padding: 8px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #34d399;">90分</td>
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <span style="display:inline-block; padding:1px 6px; border-radius:9999px; font-size:0.65rem; font-weight:800; background:#064e3b; color:#34d399; border:1px solid #059669;">及格</span>
+                                                </td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #1e293b;">
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <input type="radio" name="student-select" value="陳輪機" data-score="58" data-status="不及格"
+                                                        class="cursor-pointer accent-ocean-500 w-3.5 h-3.5">
+                                                </td>
+                                                <td style="padding: 8px 6px; color: #e2e8f0; font-weight: bold;">陳輪機</td>
+                                                <td style="padding: 8px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #f87171;">58分</td>
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <span style="display:inline-block; padding:1px 6px; border-radius:9999px; font-size:0.65rem; font-weight:800; background:#7f1d1d; color:#fca5a5; border:1px solid #dc2626;">不及格</span>
+                                                </td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #1e293b; background: #1e293b/30;">
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <input type="radio" name="student-select" value="張避碰" data-score="95" data-status="及格"
+                                                        class="cursor-pointer accent-ocean-500 w-3.5 h-3.5">
+                                                </td>
+                                                <td style="padding: 8px 6px; color: #e2e8f0; font-weight: bold;">張避碰</td>
+                                                <td style="padding: 8px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #34d399;">95分</td>
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <span style="display:inline-block; padding:1px 6px; border-radius:9999px; font-size:0.65rem; font-weight:800; background:#064e3b; color:#34d399; border:1px solid #059669;">及格</span>
+                                                </td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #1e293b;">
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <input type="radio" name="student-select" value="黃雷達" data-score="45" data-status="不及格"
+                                                        class="cursor-pointer accent-ocean-500 w-3.5 h-3.5">
+                                                </td>
+                                                <td style="padding: 8px 6px; color: #e2e8f0; font-weight: bold;">黃雷達</td>
+                                                <td style="padding: 8px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #f87171;">45分</td>
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <span style="display:inline-block; padding:1px 6px; border-radius:9999px; font-size:0.65rem; font-weight:800; background:#7f1d1d; color:#fca5a5; border:1px solid #dc2626;">不及格</span>
+                                                </td>
+                                            </tr>
+                                            <tr style="border-bottom: 1px solid #1e293b; background: #1e293b/30;">
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <input type="radio" name="student-select" value="李法規" data-score="78" data-status="及格"
+                                                        class="cursor-pointer accent-ocean-500 w-3.5 h-3.5">
+                                                </td>
+                                                <td style="padding: 8px 6px; color: #e2e8f0; font-weight: bold;">李法規</td>
+                                                <td style="padding: 8px 6px; text-align: right; font-family: monospace; font-weight: 800; color: #34d399;">78分</td>
+                                                <td style="padding: 8px 6px; text-align: center;">
+                                                    <span style="display:inline-block; padding:1px 6px; border-radius:9999px; font-size:0.65rem; font-weight:800; background:#064e3b; color:#34d399; border:1px solid #059669;">及格</span>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            
+                            <!-- Right Column: Doughnut Chart -->
+                            <div class="w-full md:w-48 bg-slate-900/40 border border-slate-700/60 p-4 rounded-xl flex flex-col gap-2 items-center justify-center">
+                                <div class="flex items-center gap-1.5 self-start w-full">
+                                    <span class="text-xs">📊</span>
+                                    <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">及格比例分析</h4>
+                                </div>
+                                <div class="w-32 h-32 relative flex items-center justify-center">
+                                    <canvas id="admin-doughnut-chart"></canvas>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <!-- Bottom Row: Parent-Teacher Letter Generator -->
+                        <div class="bg-slate-900/40 border border-slate-700/60 p-5 rounded-xl flex flex-col gap-4">
+                            <div class="flex items-center gap-2">
+                                <span class="text-sm">✉️</span>
+                                <h4 class="text-xs font-black text-white uppercase tracking-wider">AI 親師聯絡信生成器</h4>
+                            </div>
+                            
+                            <p class="text-[11px] text-slate-400 leading-relaxed">
+                                選取上方學生後，點擊按鈕，AI 將以班導師 **李啟龍老師** 的語氣為其量身撰寫懇切的家長通知信。不及格的學生會建議使用此系統複習。
+                            </p>
+
+                            <button type="button" id="btn-admin-letter"
+                                class="w-full bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 text-white font-bold py-2.5 px-4 rounded-xl shadow-lg shadow-violet-500/10 active:scale-[0.98] outline-none border-b-2 border-indigo-800 transition-all duration-200 flex items-center justify-center gap-2 text-xs">
+                                ✉️ 一鍵撰寫聯絡信
+                            </button>
+
+                            <!-- AI Generating Indicator -->
+                            <div id="admin-ai-status" class="hidden items-center gap-2 text-xs text-violet-400">
+                                <span class="relative flex h-2 w-2">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 bg-violet-400"></span>
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-violet-400"></span>
+                                </span>
+                                導師李啟龍正在提筆撰寫聯絡信中，請稍候...
+                            </div>
+
+                            <!-- Letter Result Container -->
+                            <div id="admin-letter-result-box" class="hidden mt-2 border-t border-slate-800 pt-4">
+                                <div class="bg-slate-950/80 border border-slate-850 p-4 rounded-xl relative">
+                                    <p class="text-[11px] font-black text-violet-400 mb-2 flex items-center gap-1.5">
+                                        <span>📜</span> 親師聯絡信預覽
+                                    </p>
+                                    <!-- Styled content box -->
+                                    <div id="admin-letter-content" class="text-xs text-slate-200 leading-relaxed font-bold whitespace-pre-wrap select-all">
+                                        <!-- Rendered by AI -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer Page -->
+    <footer class="bg-ocean-950/70 border-t border-ocean-950/90 py-5 text-center text-xs text-ocean-400">
+        <div class="max-w-7xl mx-auto px-6 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <p>© 2026 國立台南海事學校 航海科 | AI 航海法規智慧教學與研究平台</p>
+            <p class="flex items-center gap-1.5 text-ocean-500">
+                <span>⚓ 安全航行，法規引路</span>
+            </p>
+        </div>
+    </footer>
+
+    <!-- Script file -->
+    <script src="app.js"></script>
+</body>
+</html>
